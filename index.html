@@ -800,6 +800,12 @@ body.zoom-open{overflow:hidden}
 
 body.view-home{overflow-x:clip}
 .rtbrief{margin:14px 0 4px}.rtbrief dl.brief{margin:8px 0 0}
+
+/* nube */
+.cl-acc{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:14px 0}.cl-acc input{width:22px;height:22px;accent-color:#7B5CFF;margin-top:3px;flex:none}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.cl-danger{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.cl-danger .btn{border-color:#E5484D;color:#B3261E}
+.cl-st{font-weight:700}
 </style>
 </head>
 <body>
@@ -2791,7 +2797,8 @@ var ICONS={
   close:'<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',
   play:'<path d="M8.5 5.8v12.4l10-6.2z"/>',
   pause:'<path d="M9 6v12"/><path d="M15 6v12"/>',
-  arrowL:'<path d="M19 12H5.5"/><path d="m10.8 6.6-5.4 5.4 5.4 5.4"/>'
+  arrowL:'<path d="M19 12H5.5"/><path d="m10.8 6.6-5.4 5.4 5.4 5.4"/>',
+  cloud:'<path d="M7.2 18.4a4.3 4.3 0 0 1-.6-8.5 5.7 5.7 0 0 1 11 1.3 3.6 3.6 0 0 1-.6 7.2z"/>'
 };
 function copyText(t,cb){function fb(){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();cb(ok)}if(navigator.clipboard&&navigator.clipboard.writeText){try{navigator.clipboard.writeText(t).then(function(){cb(true)},fb)}catch(e){fb()}}else fb()}
 function svgIc(n,c){return '<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(ICONS[n]||'')+'</svg>'}
@@ -3334,7 +3341,7 @@ var Snd=(function(){
   function blank(){return {v:2,u:0,done:{},skip:{},mod:{},queue:[],detour:[],days:[],easy:0,hard:0,turbo:false,auto:true,refuerzo:{},revGate:{},cel:{},profile:null,log:[],cnt:{},qs:[]}}
   function load(){try{var j=JSON.parse(store.get(APPKEY)||'null');if(j&&j.v===2){j.log=j.log||[];j.cnt=j.cnt||{};j.qs=j.qs||[];j.profile=j.profile||null;return j}}catch(e){}return blank()}
   var S=load(),remote={ref:null},syncT=null,sampleApi=null,desktopApi=null,deferred=null;
-  function save(){S.u=Date.now();store.set(APPKEY,JSON.stringify(S));if(remote.ref){clearTimeout(syncT);syncT=setTimeout(pushRemote,1500)}}
+  function save(){S.u=Date.now();store.set(APPKEY,JSON.stringify(S));if(remote.ref){clearTimeout(syncT);syncT=setTimeout(pushRemote,1500)}if(typeof cl!=='undefined'&&cl.ses&&!cl.applying){cl.dirty=true;clearTimeout(cl.t);cl.t=setTimeout(cSync,4000)}}
   function today(){return new Date().toISOString().slice(0,10)}
   function touchDay(){var t=today();if(S.days[S.days.length-1]!==t){S.days.push(t);S.days=S.days.slice(-90)}}
   function streak(){var n=0,d=new Date();for(var i=0;i<90;i++){var k=new Date(d.getTime()-i*864e5).toISOString().slice(0,10);if(S.days.indexOf(k)>-1)n++;else if(i>0)break}return n}
@@ -3929,12 +3936,13 @@ var Snd=(function(){
     var pn=S.profile&&S.profile.name;
     var h='<div class="hi"><div><h1>'+(pn?'Hola, '+esc(pn):'Hola, vamos a diseñar')+'</h1><span class="chip2">Racha: '+streak()+' día'+(streak()===1?'':'s')+'</span><span class="chip2">Avance: '+pct()+'%</span></div><button class="avatar" type="button" id="hmProf" aria-label="Mi registro">'+esc((pn||'?').charAt(0).toUpperCase())+'</button></div>';
     h+='<div class="cont"><small>Siguiente paso</small><h2>'+esc(label)+'</h2><p>'+esc(desc)+'</p><button class="btn" type="button" id="hmGo">'+btn+'</button></div>';
+    if(clAvailable()&&!cl.ses&&!S.cloudHide)h+='<div class="softcard"><div><b>Que tu avance te siga</b><span>Entra con Google y retoma desde el celular o el computador.</span></div><button class="btn primary" type="button" id="hmCloudGo">Activar</button><button class="btn" type="button" id="hmCloudX">Ahora no</button></div>';
     if(due)h+='<div class="softcard"><div><b>Repaso rápido</b><span>'+due+' pregunta'+(due>1?'s':'')+' de antes para que no se olviden.</span></div><button class="btn" type="button" id="hmRev">Repasar ahora</button></div>';
     if(ref.length)h+='<div class="softcard"><div><b>Repaso recomendado</b><span>Módulo '+NUM[ref[0]]+', '+esc(TIT[ref[0]])+'. Un recorrido corto por sus lecciones.</span></div><button class="btn" type="button" id="hmRef" data-m="'+ref[0]+'">Repasar</button></div>';
     if(sk)h+='<div class="softcard"><div><b>Pasos que saltaste</b><span>'+sk+' pendiente'+(sk>1?'s':'')+'. Te los voy sugiriendo cuando termines lo demás.</span></div></div>';
     if(!storageOk&&!window.claude)h+='<div class="softcard warn"><div><b>Tu navegador no está guardando datos</b><span>Si lo cierras, pierdes tu avance. Toca Guardar mi progreso para llevarte un código.</span></div><button class="btn primary" type="button" id="hmWarn">Guardar ahora</button></div>';
     h+='<h2 style="font:900 28px var(--display);margin:30px 0 0">Tu camino</h2><div class="map" id="map"></div>';
-    h+='<div class="tools2"><button class="btn" id="hmReg" type="button">'+svgIc('user')+'Mi registro</button><button class="btn" id="hmIntro" type="button">'+svgIc('present')+'Presentación</button><button class="btn" id="hmRuta" type="button">'+svgIc('help')+'Cómo funciona</button><button class="btn" id="hmRec" type="button">'+svgIc('book')+'Recursos</button><button class="btn" id="hmBak" type="button">'+svgIc('save')+'Guardar mi progreso</button><button class="btn" id="hmInst" type="button">'+svgIc('install')+'Instalar como app</button><button class="btn" id="hmReset" type="button">'+svgIc('reset')+'Reiniciar progreso</button></div>';
+    h+='<div class="tools2"><button class="btn" id="hmReg" type="button">'+svgIc('user')+'Mi registro</button><button class="btn" id="hmIntro" type="button">'+svgIc('present')+'Presentación</button><button class="btn" id="hmRuta" type="button">'+svgIc('help')+'Cómo funciona</button><button class="btn" id="hmRec" type="button">'+svgIc('book')+'Recursos</button><button class="btn" id="hmBak" type="button">'+svgIc('save')+'Guardar mi progreso</button>'+(clAvailable()?'<button class="btn" id="hmCloud" type="button">'+svgIc('cloud')+(cl.ses?'Mi cuenta en la nube':'Guardar en la nube')+'</button>':'')+'<button class="btn" id="hmInst" type="button">'+svgIc('install')+'Instalar como app</button><button class="btn" id="hmReset" type="button">'+svgIc('reset')+'Reiniciar progreso</button></div>';
     home.innerHTML=h;
     var map=$('#map',home),H=150,n=MODS.length;map.style.height=(n*H)+'px';
     var pts=MODS.map(function(m,i){return [i%2?72:28,i*H+H/2]});
@@ -3953,6 +3961,7 @@ var Snd=(function(){
     var rf=$('#hmRef',home);if(rf)rf.addEventListener('click',function(ev){var m=rf.dataset.m;S.refuerzo[m]=0;S.detour=modSteps(m).filter(function(s){return s.kind==='lesson'}).map(function(s){return {type:'lesson',id:s.id,quick:true}});save();openNext(ev)});
     $('#hmRuta',home).addEventListener('click',function(ev){swap(function(){hideAll();view='ruta';ruta.classList.add('app-on','sl');paintBar();addBackBtn(ruta)},ev)});
     $('#hmRec',home).addEventListener('click',function(ev){swap(function(){hideAll();view='recursos';recur.classList.add('app-on','sl');paintBar();addBackBtn(recur)},ev)});
+    var hcg=$('#hmCloudGo',home),hcx=$('#hmCloudX',home),hcb=$('#hmCloud',home);if(hcg)hcg.addEventListener('click',cOpen);if(hcb)hcb.addEventListener('click',cOpen);if(hcx)hcx.addEventListener('click',function(){S.cloudHide=true;save();showHome()});
     $('#hmInst',home).addEventListener('click',openInstall);$('#hmBak',home).addEventListener('click',openBackup);var hw=$('#hmWarn',home);if(hw)hw.addEventListener('click',openBackup);
     $('#hmReg',home).addEventListener('click',showProfile);$('#hmIntro',home).addEventListener('click',function(ev){swap(function(){runIntro(true)},ev)});$('#hmProf',home).addEventListener('click',showProfile);
     $('#hmReset',home).addEventListener('click',function(){modal('<h2>¿Empezar de cero?</h2><p>Se borra tu avance, tu racha y tu lista de repaso en este dispositivo y en tu cuenta.</p><button class="btn primary" type="button" data-a="y">Sí, reiniciar</button><button class="btn" type="button" data-a="n">Cancelar</button>',function(mm,close){mm.addEventListener('click',function(ev){var a=ev.target.getAttribute&&ev.target.getAttribute('data-a');if(a==='y'){S=blank();save();close();runOnboarding()}if(a==='n')close()})})});
@@ -3999,6 +4008,152 @@ var Snd=(function(){
     });
   }
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+  /* ===== NUBE: tu avance te sigue a otros dispositivos (cuenta de Google, Supabase) ===== */
+  var CLOUD={url:'https://fkrhjuhmohswhhgomovg.supabase.co',key:'sb_publishable_fSXXgCHYjFImi7tuoNsjCw_N3wZS2MF',origin:'https://camilosk81993.github.io',redirect:'https://camilosk81993.github.io/curso-diseno/',privacy:'privacidad.html'};
+  var CK='dg-cloud-v1',PK='dg-pkce-v1',cGoFn=null;
+  var cl={ses:null,busy:false,again:false,t:null,last:0,msg:'',dlg:null,confirm:null,dirty:false,applying:false};
+  function clAvailable(){return location.origin===CLOUD.origin}
+  function b64u(buf){var s='';new Uint8Array(buf).forEach(function(b){s+=String.fromCharCode(b)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function cGo(u){if(cGoFn)cGoFn(u);else location.assign(u)}
+  function cSetSession(j){var u=j.user||(cl.ses&&cl.ses.user)||{};cl.ses={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:u.id,email:u.email}};store.set(CK,JSON.stringify(cl.ses))}
+  function cSignOutLocal(expired){cl.ses=null;cl.dirty=false;clearTimeout(cl.t);store.set(CK,'');cl.msg='';if(expired)toast('Tu sesión caducó. Entra de nuevo para seguir guardando en la nube.');cPaint()}
+  function cRefresh(){
+    if(!cl.ses)return Promise.reject(new Error('nosession'));
+    return fetch(CLOUD.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:cl.ses.refresh_token})}).then(function(r){
+      if(r.status===400||r.status===401||r.status===403){cSignOutLocal(true);throw new Error('expired')}
+      if(!r.ok)throw new Error('refresh '+r.status);return r.json();
+    }).then(function(j){cSetSession(j)});
+  }
+  function cEnsure(){if(!cl.ses)return Promise.reject(new Error('nosession'));if(cl.ses.expires_at-Math.floor(Date.now()/1000)<90)return cRefresh();return Promise.resolve()}
+  function cReq(path,o,retried){
+    o=o||{};var h={apikey:CLOUD.key};
+    if(cl.ses)h.Authorization='Bearer '+cl.ses.access_token;
+    if(o.body!==undefined)h['Content-Type']='application/json';
+    if(o.prefer)h.Prefer=o.prefer;
+    return fetch(CLOUD.url+path,{method:o.method||'GET',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined,keepalive:!!o.keepalive}).then(function(r){
+      if(r.status===401&&cl.ses&&!retried&&!o.keepalive)return cRefresh().then(function(){return cReq(path,o,true)});
+      return r;
+    });
+  }
+  /* inicio de sesión con Google (PKCE: el código viaja en la dirección, no el acceso) */
+  function cSignIn(){
+    if(!(window.crypto&&crypto.subtle&&window.TextEncoder)){toast('Este navegador no permite iniciar sesión de forma segura.');return}
+    var a=new Uint8Array(64);crypto.getRandomValues(a);var ver=b64u(a);
+    crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)).then(function(d){
+      store.set(PK,ver);
+      cGo(CLOUD.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(CLOUD.redirect)+'&code_challenge='+b64u(d)+'&code_challenge_method=s256');
+    });
+  }
+  function cCallback(){
+    var q;try{q=new URLSearchParams(location.search)}catch(e){return false}
+    var code=q.get('code'),err=q.get('error_description')||q.get('error');
+    if(!code&&!err)return false;
+    try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+    if(!code){toast('No se pudo iniciar sesión: '+err);return true}
+    var ver=store.get(PK);store.set(PK,'');
+    if(!ver){toast('No se pudo completar el inicio de sesión. Inténtalo de nuevo.');return true}
+    fetch(CLOUD.url+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:ver})})
+      .then(function(r){if(!r.ok)throw new Error('pkce '+r.status);return r.json()})
+      .then(function(j){cSetSession(j);toast('Sesión iniciada. Sincronizando tu avance…');return cSync(true)})
+      .catch(function(){toast('No se pudo iniciar sesión. Inténtalo de nuevo.')});
+    return true;
+  }
+  /* combinar avances: nunca se pierde lo hecho en ningún dispositivo */
+  var CSKIP={pos:1,detour:1,last:1,lastQ:1,u:1};
+  function cSnap(){var o={};Object.keys(S).forEach(function(k){if(!CSKIP[k])o[k]=S[k]});return o}
+  function stable(o){if(Array.isArray(o))return '['+o.map(stable).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).filter(function(k){return o[k]!==undefined}).sort().map(function(k){return JSON.stringify(k)+':'+stable(o[k])}).join(',')+'}';return JSON.stringify(o)}
+  function cUnion(a,b){var seen={},out=[];a.concat(b).forEach(function(x){var k=JSON.stringify(x);if(!seen[k]){seen[k]=1;out.push(x)}});return out}
+  function cMerge(a,b,pb){
+    if(Array.isArray(a)&&Array.isArray(b))return cUnion(a,b);
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){var o={};Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(Object.prototype.hasOwnProperty.call(o,k))return;o[k]=(k in a&&k in b)?cMerge(a[k],b[k],pb):(k in a?a[k]:b[k])});return o}
+    if(typeof a==='number'&&typeof b==='number')return Math.max(a,b);
+    if(typeof a==='boolean'&&typeof b==='boolean')return a||b;
+    if(a==null)return b;if(b==null)return a;
+    return pb?b:a;
+  }
+  function cMergeState(l,r,remoteNewer){
+    var o=cMerge(l,r,remoteNewer);
+    o.days=cUnion(l.days||[],r.days||[]).sort().slice(-90);
+    var lg=cUnion(l.log||[],r.log||[]);lg.sort(function(a,b){return (a.t||0)-(b.t||0)});o.log=lg.slice(-100);
+    o.qs=((l.qs||[]).length>=(r.qs||[]).length)?(l.qs||[]):(r.qs||[]);
+    var rk={dominado:2,aprobado:1};
+    Object.keys(o.mod||{}).forEach(function(m){var a=(l.mod||{})[m]||{},b=(r.mod||{})[m]||{},x=o.mod[m];
+      var best=(rk[a.lvl]||0)>=(rk[b.lvl]||0)?a.lvl:b.lvl;if(best)x.lvl=best;else delete x.lvl;
+      if(a.fails!==undefined||b.fails!==undefined)x.fails=Math.min(a.fails||0,b.fails||0)});
+    return o;
+  }
+  function cApply(m){
+    cl.applying=true;
+    var keep={};['pos','detour','last','lastQ'].forEach(function(k){if(S[k]!==undefined)keep[k]=S[k]});
+    S=norm(Object.assign(blank(),m,keep));S.u=Date.now();store.set(APPKEY,JSON.stringify(S));
+    cl.applying=false;try{personalize()}catch(e){}
+    if(view==='home'&&S.profile)showHome();
+  }
+  function cSync(force){
+    if(!cl.ses)return Promise.resolve();
+    if(cl.busy){cl.again=true;return Promise.resolve()}
+    if(navigator.onLine===false){cl.msg='Sin conexión: se guardará cuando vuelva internet.';cPaint();return Promise.resolve()}
+    cl.busy=true;cl.msg='Sincronizando…';cPaint();
+    return cEnsure().then(function(){return cReq('/rest/v1/progreso?select=datos&user_id=eq.'+cl.ses.user.id)})
+    .then(function(r){if(!r.ok)throw new Error('get '+r.status);return r.json()})
+    .then(function(rows){
+      var d=rows[0]&&rows[0].datos,rs=d&&d.s&&typeof d.s==='object'?d.s:null,local=cSnap();
+      if(rs){var merged=cMergeState(local,rs,(d.u||0)>S.u);if(stable(merged)!==stable(local))cApply(merged)}
+      var out=cSnap();
+      if(rs&&!force&&stable(out)===stable(rs))return;
+      return cReq('/rest/v1/progreso?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{user_id:cl.ses.user.id,datos:{v:1,u:S.u,s:out},actualizado:new Date().toISOString()}}).then(function(r){if(!r.ok)throw new Error('put '+r.status)});
+    })
+    .then(function(){cl.last=Date.now();cl.dirty=false;cl.msg='Sincronizado'})
+    .catch(function(e){cl.msg=(e&&e.message==='expired')?'La sesión caducó. Entra de nuevo.':'Sin conexión: se guardará cuando vuelva internet.'})
+    .then(function(){cl.busy=false;cPaint();if(cl.again){cl.again=false;clearTimeout(cl.t);cl.t=setTimeout(cSync,1500)}});
+  }
+  function cFlush(){
+    if(!cl.ses||!cl.dirty||cl.busy)return;
+    try{cReq('/rest/v1/progreso?on_conflict=user_id',{method:'POST',keepalive:true,prefer:'resolution=merge-duplicates,return=minimal',body:{user_id:cl.ses.user.id,datos:{v:1,u:S.u,s:cSnap()},actualizado:new Date().toISOString()}}).catch(function(){})}catch(e){}
+  }
+  function cSignOut(){
+    var p=cl.ses?cReq('/auth/v1/logout',{method:'POST'}).catch(function(){}):Promise.resolve();
+    return p.then(function(){cSignOutLocal();toast('Cerraste sesión. Tu avance sigue guardado en este dispositivo.')});
+  }
+  function cDoDelete(){
+    var k=cl.confirm,id=cl.ses&&cl.ses.user.id;if(!id)return;
+    cl.msg='Borrando…';cRender(cl.dlg);
+    var p=k==='acct'?cReq('/rest/v1/rpc/borrar_mi_cuenta',{method:'POST',body:{}}):cReq('/rest/v1/progreso?user_id=eq.'+id,{method:'DELETE',prefer:'return=minimal'});
+    p.then(function(r){if(!r.ok)throw new Error('del '+r.status);cl.confirm=null;
+      var after=k==='acct'?Promise.resolve():cReq('/auth/v1/logout',{method:'POST'}).catch(function(){});
+      return after.then(function(){cSignOutLocal();cl.msg=k==='acct'?'Tu cuenta se borró.':'Tus datos de la nube se borraron y se cerró la sesión.';toast(cl.msg)});
+    }).catch(function(){cl.confirm=null;cl.msg='No se pudo borrar ahora. Revisa tu conexión e inténtalo de nuevo.'}).then(function(){cRender(cl.dlg)});
+  }
+  /* ventana de la cuenta */
+  function ago(t){if(!t)return 'todavía no';var s=Math.round((Date.now()-t)/1000);return s<60?'hace unos segundos':s<3600?'hace '+Math.round(s/60)+' min':'hace '+Math.round(s/3600)+' h'}
+  function cBody(){
+    if(!cl.ses)return '<h2>Guarda tu avance en la nube</h2><p>Entra con tu cuenta de Google y tu progreso te sigue en el celular, la tablet o cualquier computador. Sin cuenta, tu avance se guarda solo en este dispositivo.</p><p class="small">Se guardan tu correo de Google y tu avance: lecciones, preguntas y las respuestas del registro. Puedes borrarlo cuando quieras. Lee la <a href="'+CLOUD.privacy+'" target="_blank" rel="noopener">política de privacidad</a>.</p><label class="cl-acc"><input type="checkbox" id="cAcc"> <span>Acepto que se guarden mi correo y mi avance para sincronizarlo.</span></label><div class="seg"><button class="btn primary" type="button" id="clGo" disabled>'+svgIc('user')+'Entrar con Google</button><button class="btn" type="button" id="clX">Ahora no</button></div>';
+    if(cl.confirm)return '<h2>'+(cl.confirm==='acct'?'¿Borrar tu cuenta?':'¿Borrar tu avance de la nube?')+'</h2><p>'+(cl.confirm==='acct'?'Se elimina tu cuenta y todo lo que está guardado en la nube.':'Se elimina lo que está guardado en tu cuenta y se cierra la sesión.')+' El avance de este dispositivo no se toca.</p><div class="seg"><button class="btn primary" type="button" id="clYes">Sí, borrar</button><button class="btn" type="button" id="clNo">Cancelar</button></div>';
+    return '<h2>Tu avance está en la nube</h2><p>Cuenta: <b>'+esc(cl.ses.user.email||'tu cuenta de Google')+'</b></p><p class="small cl-st" role="status">'+esc(cl.msg||'Sincronizado')+(cl.last?'. Última vez: '+ago(cl.last):'')+'</p><div class="seg"><button class="btn primary" type="button" id="clSync">Sincronizar ahora</button><button class="btn" type="button" id="clOut">Cerrar sesión</button><button class="btn" type="button" id="clX">Cerrar</button></div><div class="cl-danger"><p class="small">Borrar de la nube:</p><div class="seg"><button class="btn" type="button" id="clDelD">Borrar mis datos</button><button class="btn" type="button" id="clDelA">Borrar mi cuenta</button></div><p class="small">Lee la <a href="'+CLOUD.privacy+'" target="_blank" rel="noopener">política de privacidad</a>.</p></div>';
+  }
+  function cRender(m){
+    if(!m)return;var card=$('.card',m);if(!card)return;card.innerHTML=cBody();
+    function X(sel,fn){var e=$(sel,card);if(e)e.addEventListener('click',fn)}
+    var acc=$('#cAcc',card),go=$('#clGo',card);
+    if(acc&&go)acc.addEventListener('change',function(){go.disabled=!acc.checked});
+    X('#clGo',function(){if(acc&&!acc.checked)return;cSignIn()});
+    X('#clX',function(){m.remove();cl.dlg=null});
+    X('#clSync',function(){cSync(true)});X('#clOut',function(){cSignOut()});
+    X('#clDelD',function(){cl.confirm='data';cRender(m)});X('#clDelA',function(){cl.confirm='acct';cRender(m)});
+    X('#clNo',function(){cl.confirm=null;cRender(m)});X('#clYes',function(){cDoDelete()});
+  }
+  function cPaint(){if(cl.dlg&&document.body.contains(cl.dlg))cRender(cl.dlg);else cl.dlg=null}
+  function cOpen(){if(cl.dlg){cl.dlg.remove();cl.dlg=null}cl.confirm=null;modal('',function(m){cl.dlg=m;cRender(m)})}
+  function cInit(){
+    if(!clAvailable())return;
+    try{var j=JSON.parse(store.get(CK)||'null');if(j&&j.refresh_token&&j.user&&j.user.id)cl.ses=j}catch(e){}
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')cFlush()});
+    window.addEventListener('online',function(){if(cl.ses)cSync()});
+    if(cCallback())return;
+    if(cl.ses)cSync();
+  }
+  setTimeout(cInit,700);
+
   /* sincronización con la cuenta y capacidades de Claude */
   function pushRemote(){if(!remote.ref)return;try{remote.ref.set({s:JSON.stringify(S),u:S.u}).catch(function(){})}catch(e){}}
   function pullRemote(){
@@ -4021,7 +4176,7 @@ var Snd=(function(){
     if(ic){var man={name:'Diseño gráfico desde cero',short_name:'Diseño',display:'standalone',start_url:location.href.split('#')[0],background_color:'#F6F2FF',theme_color:'#1B1340',icons:[{src:ic.href,sizes:'512x512',type:'image/png'}]};
       var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.appendChild(l)}
   }catch(e){}
-  window.__dg={onb:runOnboarding,profile:showProfile,diag:runDiagnostic,state:function(){return S},steps:steps,next:function(){goNext()},cheat:function(){},view:function(){return view},quizData:QUIZ,RC:RC,home:showHome,open:openNext,quiz:runModuleQuiz};
+  window.__dg={onb:runOnboarding,profile:showProfile,diag:runDiagnostic,state:function(){return S},steps:steps,next:function(){goNext()},cheat:function(){},view:function(){return view},quizData:QUIZ,RC:RC,cloud:{cl:cl,sync:cSync,merge:cMergeState,callback:cCallback,open:cOpen,signIn:cSignIn,signOut:cSignOut,flush:cFlush,setGo:function(f){cGoFn=f}},home:showHome,open:openNext,quiz:runModuleQuiz};
   /* arranque */
   personalize();
   if(S.profile)showHome();else runIntro();
