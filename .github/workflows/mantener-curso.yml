@@ -1,0 +1,33 @@
+name: Mantener el curso activo
+
+on:
+  schedule:
+    - cron: "17 14 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mantener:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Despertar la base de datos
+        run: |
+          curl -fsS -X POST "https://fkrhjuhmohswhhgomovg.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_fSXXgCHYjFImi7tuoNsjCw_N3wZS2MF" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+
+      - uses: actions/checkout@v4
+
+      - name: Dejar una marca de actividad una vez al mes
+        run: |
+          if [ "$(date +%d)" -le 3 ]; then
+            date -u +"%Y-%m-%d" > .github/ultimo-latido.txt
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add .github/ultimo-latido.txt
+            git commit -m "Latido mensual" || exit 0
+            git push
+          fi
